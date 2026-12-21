@@ -1,3 +1,4 @@
+import json
 import pathlib
 import subprocess
 import sys
@@ -25,6 +26,18 @@ class Cases(unittest.TestCase):
         self.assertNotIn("Traceback", result.stderr)
         self.assertTrue(result.stderr.strip())
         self.assertEqual(result.stdout.strip(), '')
+
+    def test_json_lines(self):
+        args = ['--jsonl', '--ids']
+        result = subprocess.run(
+            [sys.executable, SCRIPT, *args], input='Name: my job\nUid: 1 0 0 1',
+            capture_output=True, text=True, timeout=5,
+        )
+        self.assertEqual(result.returncode, 0, result.stderr)
+        rows = [json.loads(line) for line in result.stdout.splitlines()]
+        expected = [{'field': 'Name', 'value': 'my job'},
+         {'field': 'Uid', 'real': 1, 'effective': 0, 'saved': 0, 'fs': 1}]
+        self.assertEqual(rows, expected)
 
     def test_examples(self):
         self.check([], 'Name:\ttest\nUid: 456\nVmRSS: 1 kB', 'Name test\nVmRSS 1 kB')
