@@ -15,6 +15,17 @@ class Cases(unittest.TestCase):
             self.assertEqual(result.returncode, 0, result.stderr)
             self.assertEqual(result.stdout.strip(), expected)
 
+    def test_input_boundaries(self):
+        self.check(['--ids'], 'Uid: 1000 0 0 1000\nGid: 1 2 3 4', 'Uid real=1000 effective=0 saved=0 fs=1000\nGid real=1 effective=2 saved=3 fs=4')
+        result = subprocess.run(
+            [sys.executable, SCRIPT, *['--ids']], input='Uid: 1',
+            capture_output=True, text=True, timeout=5,
+        )
+        self.assertNotEqual(result.returncode, 0)
+        self.assertNotIn("Traceback", result.stderr)
+        self.assertTrue(result.stderr.strip())
+        self.assertEqual(result.stdout.strip(), '')
+
     def test_examples(self):
         self.check([], 'Name:\ttest\nUid: 456\nVmRSS: 1 kB', 'Name test\nVmRSS 1 kB')
         self.check([], 'Pid: 2', 'Pid 2')
